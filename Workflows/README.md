@@ -18,64 +18,91 @@ projects/اسم-المشروع/
 
 ## القالب 1: من موضوع لسكريبت مدعوم بمصادر
 
+الخطوات:
+
+1. بحث حقيقي، ونجمع 5 مصادر على الأقل.
+2. تحويل المصادر لنص: `markitdown source.pdf > 01_research/source.md`
+3. توليد الأفكار: `ollama run <model-name>` بالطلب ده:
+
 ```
-1. بحث: SearXNG أو بحث يدوي، نجمع 5 مصادر حقيقية على الأقل.
-2. تحويل المصادر لنص: markitdown source.pdf > 01_research/source.md
-3. توليد الأفكار: ollama run <model> مع الطلب ده:
-
-   "اقترح 10 أفكار فيديو عن [الموضوع]، كل فكرة في سطرين، واذكر لكل فكرة
-    الرقم أو المعلومة اللي هتكون محورها من المصادر دي: [المصادر].
-    ما تخترعش أي رقم مش موجود في المصادر."
-
-4. كتابة السكريبت (بعد اختيار الفكرة):
-
-   "اكتب سكريبت فيديو مدته [المدة] عن [الفكرة]، بلهجة مصرية بسيطة،
-    مقدمة 15 ثانية، ثم 3 نقاط، ثم خاتمة بدعوة للمتابعة.
-    أي رقم أو اسم لازم يكون من المصادر المرفقة، وضع [مصدر] جنبه."
-5. حفظ الناتج في 02_script/script.md ومراجعة كل رقم يدويًا.
+اقترح 10 أفكار فيديو عن [الموضوع]، كل فكرة في سطرين، واذكر لكل فكرة
+الرقم أو المعلومة اللي هتكون محورها من المصادر دي: [المصادر].
+ما تخترعش أي رقم مش موجود في المصادر.
 ```
+
+4. كتابة السكريبت بعد اختيار الفكرة، بالطلب ده:
+
+```
+اكتب سكريبت فيديو مدته [المدة] عن [الفكرة]، بلهجة مصرية بسيطة،
+مقدمة 15 ثانية، ثم 3 نقاط، ثم خاتمة بدعوة للمتابعة.
+أي رقم أو اسم لازم يكون من المصادر المرفقة، وضع [مصدر] جنبه.
+```
+
+5. حفظ الناتج في `02_script/script.md`، ومراجعة كل رقم يدويًا.
 
 ## القالب 2: من سكريبت لتعليق صوتي نضيف
 
+الأمر الأول: تعليق صوتي عربي بـ Piper.
+
 ```bash
-# 1) تعليق صوتي (عربي)
 piper -m ar_JO-kareem-medium.onnx -f 03_audio/voice_raw.wav < 02_script/script.txt
+```
 
-# 2) تنظيف الضوضاء
+الأمر التاني: تنظيف الضوضاء.
+
+```bash
 deepFilter 03_audio/voice_raw.wav -o 03_audio/clean/
+```
 
-# 3) تصدير خفيف للفيديو
+الأمر التالت: تصدير خفيف للفيديو.
+
+```bash
 ffmpeg -i 03_audio/clean/voice_raw.wav -codec:a libmp3lame -b:a 192k 03_audio/voice.mp3
+```
 
-# 4) تفريغ للتوقيتات (للترجمة)
+الأمر الرابع: تفريغ بتوقيتات، للترجمة.
+
+```bash
 whisperx 03_audio/voice.mp3 --language ar --output_format srt --output_dir 05_video
 ```
 
 ## القالب 3: من نص لصور
 
+1. لكل مشهد في السكريبت، اكتب وصف صورة في سطر: `scene_01` إلى `scene_NN`.
+2. نولّد صورة لكل وصف بدقة 1024، بـ ComfyUI أو InvokeAI.
+3. لو الصورة محتاجة خلفية شفافة: `rembg i 04_visuals/img_01.png 04_visuals/img_01_nobg.png`
+4. توحيد المقاس على 1080x1920:
+
+```bash
+magick 04_visuals/img_01.png -resize 1080x1920^ -gravity center -extent 1080x1920 04_visuals/frame_01.jpg
 ```
-1. لكل مشهد في السكريبت، اكتب وصف صورة في سطر (scene_01 ... scene_NN).
-2. ComfyUI أو InvokeAI: نولّد صورة لكل وصف بدقة 1024.
-3. لو الصورة محتاجة شفافية: rembg i 04_visuals/img_01.png 04_visuals/img_01_nobg.png
-4. توحيد المقاس: magick 04_visuals/img_01.png -resize 1080x1920^ -gravity center \
-     -extent 1080x1920 04_visuals/frame_01.jpg
-5. حفظ الـ prompt وseed جنب كل صورة في 04_visuals/prompts.txt
-```
+
+5. نحفظ الـ prompt والـ seed جنب كل صورة في `04_visuals/prompts.txt`.
 
 ## القالب 4: تركيب الفيديو النهائي
 
+الأمر الأول: فيديو من الصور مع الصوت، بعد ما تكتب أسماء الصور في `04_visuals/list.txt`.
+
 ```bash
-# 1) فيديو من الصور + الصوت
 ffmpeg -f concat -safe 0 -i 04_visuals/list.txt -i 03_audio/voice.mp3 \
   -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest 05_video/draft.mp4
+```
 
-# 2) قص السكوت
+الأمر التاني: قص السكوت.
+
+```bash
 auto-editor 05_video/draft.mp4 --output 05_video/draft_cut.mp4
+```
 
-# 3) مزامنة الترجمة
+الأمر التالت: مزامنة الترجمة.
+
+```bash
 ffs 05_video/draft_cut.mp4 -i 05_video/voice.srt -o 05_video/subs_synced.srt
+```
 
-# 4) حرق الترجمة وتصدير النسخة النهائية
+الأمر الرابع: حرق الترجمة والتصدير النهائي.
+
+```bash
 ffmpeg -i 05_video/draft_cut.mp4 \
   -vf "subtitles=05_video/subs_synced.srt:force_style='FontName=Arial,FontSize=24'" \
   -c:a copy 05_video/final.mp4
@@ -83,7 +110,7 @@ ffmpeg -i 05_video/draft_cut.mp4 \
 
 ## فحص الأدوات قبل أي مشروع
 
-شغّل ده مرة واحدة على الجهاز، وبيقولك إيه المتسطب وإيه الناقص:
+شغّل ده مرة واحدة على الجهاز، وبيقولك إيه المتسطب وإيه الناقص.
 
 ```bash
 #!/usr/bin/env bash
