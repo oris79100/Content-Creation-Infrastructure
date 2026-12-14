@@ -8,17 +8,24 @@
 - **الترخيص**: LGPL-2.1+ / GPL-2.0+ · [المستودع](https://github.com/FFmpeg/FFmpeg)
 - **بيتعمل بيه**: كل حاجة: قص، دمج، تحويل صيغ، تركيب صوت على صور، حرق الترجمة، ضغط.
 - **التسطيب**: `apt install ffmpeg` أو `brew install ffmpeg` أو نزّل النسخة الجاهزة لويندوز.
-- **أمثلة جاهزة**:
+
+**مثال 1**: صوت على صورة ثابتة، فيديو كامل بطول الصوت.
+
 ```bash
-# صوت على صورة ثابتة (فيديو كامل)
 ffmpeg -loop 1 -i cover.jpg -i voice.mp3 -c:v libx264 -tune stillimage \
   -c:a aac -b:a 192k -pix_fmt yuv420p -shortest out.mp4
+```
 
-# حرق الترجمة على الفيديو
+**مثال 2**: حرق ملف الترجمة على الفيديو.
+
+```bash
 ffmpeg -i out.mp4 -vf "subtitles=voice.srt:force_style='FontName=Arial,FontSize=24'" \
   -c:a copy final.mp4
+```
 
-# تسريع وتصغير حجم الفيديو
+**مثال 3**: ضغط الفيديو وتصغير حجمه.
+
+```bash
 ffmpeg -i input.mp4 -vcodec libx264 -crf 23 -preset veryfast -acodec aac output.mp4
 ```
 
@@ -26,9 +33,10 @@ ffmpeg -i input.mp4 -vcodec libx264 -crf 23 -preset veryfast -acodec aac output.
 - **الترخيص**: MIT · [المستودع](https://github.com/Zulko/moviepy)
 - **بيتعمل بيه**: تركيب مقاطع وصور ونصوص، وإضافة موسيقى خلفية، بمنطق برمجي واضح.
 - **التسطيب**: `pip install moviepy`
-- **مثال**:
+
 ```python
 from moviepy import ImageClip, AudioFileClip, concatenate_videoclips
+
 clips = [ImageClip(f"img_{i}.png").with_duration(5) for i in range(1, 4)]
 video = concatenate_videoclips(clips, method="compose")
 video = video.with_audio(AudioFileClip("voice.mp3"))
@@ -63,14 +71,11 @@ video.write_videofile("draft.mp4", fps=30)
 
 ## مسار شغل مقترح
 
-```
-voice.mp3 + img_*.png
-  ↓ MoviePy / FFmpeg  →  draft.mp4
-  ↓ auto-editor  →  draft_cut.mp4
-  ↓ faster-whisper / WhisperX  →  subs.srt
-  ↓ ffsubsync  →  subs_synced.srt
-  ↓ FFmpeg (subtitles)  →  final.mp4
-```
+1. تركيب الصوت على الصور: MoviePy أو FFmpeg، والناتج `draft.mp4`.
+2. قص السكوت: auto-editor، والناتج `draft_cut.mp4`.
+3. تفريغ وترجمة: faster-whisper أو WhisperX، والناتج `subs.srt`.
+4. مزامنة الترجمة: ffsubsync، والناتج `subs_synced.srt`.
+5. الحرق والتصدير النهائي: FFmpeg، والناتج `final.mp4`.
 
 ## قواعد الجودة
 
